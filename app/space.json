@@ -1,0 +1,9 @@
+{
+  "description": "A household budget kept in your own private Google Sheet: budget, planner, paychecks, recurring charges, goals and net worth.",
+  "entry": "client/dist/index.html",
+  "name": "Nivi Budget",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "nivi",
+  "targets": ["mobile", "desktop", "widget"]
+}

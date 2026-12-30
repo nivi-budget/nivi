@@ -1,0 +1,18 @@
+{
+  "releases": [
+    {
+      "version": "1.0.0-alpha.4",
+      "date": "2026-12-29",
+      "sheetFormat": 3,
+      "reads": [
+        3
+      ],
+      "important": false,
+      "new": [
+        "Watch the video: a tutorial and a short introduction, linked in the menu, the setup and the page for inviting your partner",
+        "Nivi has a home of its own on GitHub: new versions and messages come from nivi-budget/nivi"
+      ],
+      "fixed": []
+    }
+  ]
+}

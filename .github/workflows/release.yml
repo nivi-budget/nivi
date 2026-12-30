@@ -1,0 +1,32 @@
+# The page of a version on GitHub, made when its tag arrives. The work, the reviews and the
+# tests happened before that (docs/RELEASES.md, "Two repositories"). It installs nothing anywhere.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - name: Archive, checksum, page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
+          version="${TAG#v}"; name="nivi-$version"
+          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$TAG"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          python3 - "$version" > notes.md <<'PY'
+          import re, sys
+          log = open("CHANGELOG.md").read()
+          print(re.search(rf"^## {re.escape(sys.argv[1])} .*?\n(.*?)(?=^## |\Z)", log, re.S | re.M)[1].strip())
+          PY
+          pre=(); [[ "$version" == *-alpha.* ]] && pre=(--prerelease)
+          gh release create "$TAG" "$name.tar.gz" "$name.tar.gz.sha256" "releases/$version.json" --verify-tag --title "Version $version" --notes-file notes.md "${pre[@]}"

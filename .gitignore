@@ -1,0 +1,7 @@
+dist/
+*.tsbuildinfo
+.generated/
+node_modules/
+*.muse-github-snapshot-sync.json
+.local/
+__pycache__/

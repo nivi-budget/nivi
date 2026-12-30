@@ -1,0 +1,43 @@
+id,area,do,see,screen,result,commit,date,by,note
+HAND-01,Install,"Write “Install” and the link of the repository to Muse, in an account without the app","One question for a yes, then a Space of your own, not public",any,,,,,
+HAND-02,Install,Open the new app,“Is there a budget already?” and no error,both,,,,,
+HAND-03,Install,Install a second time in the same account,It finds the app that is there and makes no second one,any,,,,,
+HAND-04,Install,Update an installed copy to a newer commit,"The app opens, the budget and the settings are the same",any,pass,78e66a4,2026-12-28,Muse,"Alpha.1 to alpha.3 in 4 minutes; account, goals and settings the same"
+HAND-05,Setting up,Start a new budget with one currency,"One new private sheet in Google Drive, with the name you gave",both,,,,,
+HAND-06,Setting up,Start a new budget with two currencies,"Both are in the sheet's Settings tab, net worth can switch",both,,,,,
+HAND-07,Setting up,As a partner with your own Google account: join with the link of a sheet shared with you,The same accounts and purchases; the first person's settings have not changed,both,,,,,
+HAND-08,Setting up,Join with a link of a sheet that is not shared with you,"A plain message, and nothing is saved",both,FAIL,78e66a4,2026-12-28,Claude,Only: Something went wrong. Mended after alpha.3 (Y47)
+HAND-09,Setting up,Join with the link of a sheet that is not a budget,"A plain message, and that sheet is not changed",any,,,,,
+HAND-10,Google Sheet,Add an account and a purchase,Both are in the sheet within a minute; the sign says “Saved”,both,,,,,
+HAND-11,Google Sheet,"Change an amount in the sheet itself, then “Check for changes”",The app shows the new amount,any,pass,78e66a4,2026-12-28,Muse and Claude,"24.50 became 25.50 after the full read, which is what the button runs"
+HAND-12,Google Sheet,Both partners add a purchase in the same minute,"Both are in the sheet, once each",any,,,,,
+HAND-13,Google Sheet,"Take away the app's access to the sheet, make a change, give it back","The change waits, then it is saved",any,,,,,
+HAND-14,Bank,"Say “Connect my bank” in the chat, then “Look for my bank accounts”",The accounts with their balances; none is added before you choose,both,,,,,
+HAND-15,Bank,“Refresh all” a day later,"New purchases, none twice",both,,,,,
+HAND-16,Bank,Let the scheduled job run overnight,"Its run is in the log, and the new purchases are there in the morning",any,,,,,
+HAND-17,Bank,A bank wants a new sign-in,The app names the bank; the other banks still work,any,,,,,
+HAND-18,Muse chat,“How much is left for groceries?”,The number of the Budget page,any,pass,78e66a4,2026-12-28,Muse and Claude,"Chat 362.50, Budget page 363"
+HAND-19,Muse chat,"“Add 12 dollars at Pine Bakery, groceries”","It asks for a yes, the purchase appears, and Undo is offered",any,pass,78e66a4,2026-12-28,Muse,Asked first; the purchase shows in the app
+HAND-20,Muse chat,A change made in the chat while the app is open,The app shows it and stays on the same page,any,pass,a84f21c,2026-12-27,Claude,
+HAND-21,Muse chat,Send a photo of a statement,The purchases to check before they are added,any,,,,,
+HAND-22,Muse chat,"Turn on suggestions for purchases, and wait a day",Suggestions on Review; nothing is filed without a yes,any,,,,,
+HAND-23,Muse chat,Turn them off,No further look the next day,any,,,,,
+HAND-24,Muse app,"Choose the dark look, close the app, open it again",Still dark,both,pass,a84f21c,2026-12-27,Claude,
+HAND-25,Muse app,"Hide the amounts, close the app, open it again",Still hidden,both,,,,,
+HAND-26,Muse app,"Open the app beside the chat, narrow",Nothing is cut off,wide,pass,a84f21c,2026-12-27,Claude,
+HAND-27,Muse app,Turn the phone on its side and back,"The page stays, nothing is cut off",phone,,,,,
+HAND-28,Muse app,Open a form on a phone and type,The keyboard does not cover the field or the button,phone,,,,,
+HAND-29,Muse app,Swipe between the main pages,"The next page, and back",phone,,,,,
+HAND-30,Muse app,Scroll the longest page to its end,The last line is clear of Muse's own bar,phone,,,,,
+HAND-31,Muse app,Add the small widget to the Muse start page,"Left to spend, the same number as on Home",phone,,,,,
+HAND-32,Files,Download purchases as Excel,The file is on the device and opens,both,,,,,
+HAND-33,Files,Download a report as PDF,"The file opens, all columns are on the page",both,,,,,
+HAND-34,Files,“Share or save the file”,The phone's own share window,phone,,,,,
+HAND-35,Files,Bring in a real PDF statement of 20 pages,"All purchases, and the closing balance agrees",any,,,,,
+HAND-36,Files,Download a backup and restore it in a new copy,"The same purchases, goals and rules",any,,,,,
+HAND-37,Private,Open the app's link in a browser that is not signed in,"No budget, no names, no amounts",any,pass,78e66a4,2026-12-28,Muse,Only the message that the budget is private
+HAND-38,Private,Open it with another Muse account that was not invited,The same,any,,,,,
+HAND-39,Private,“Disconnect and delete my data”,The app starts at the first question; the sheet is untouched,any,pass,d97e70e,2026-12-27,Muse,"Then joined the same sheet from the same account: same ids, nothing doubled"
+HAND-40,Reading aids,Go through Home and Budget with a screen reader,Every button says what it does; amounts are read with their name,both,,,,,
+HAND-41,Reading aids,Use Budget with the keyboard only,"Everything can be reached, and you see where you are",wide,,,,,
+HAND-42,Reading aids,Set the phone's text to the largest size,Text is larger and nothing is on top of another thing,phone,,,,,

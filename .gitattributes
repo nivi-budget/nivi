@@ -1,0 +1,26 @@
+app/client/src/build.ts export-subst
+
+# What a download of a release leaves out, GitHub's own archives too: whatever only
+# developers need. An install takes the app, its guides and the install script, nothing
+# that runs by itself. `git clone` still brings everything. Checked in tools/release/test_release.py.
+.githooks export-ignore
+.github export-ignore
+.gitignore export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+CONTRIBUTING.md export-ignore
+TODO.md export-ignore
+biome.json export-ignore
+bun.lock export-ignore
+/package.json export-ignore
+tests export-ignore
+docs/DEVELOPER_GUIDE.md export-ignore
+docs/REVIEW.md export-ignore
+docs/TESTING.md export-ignore
+docs/video-cover.jpg export-ignore
+app/client/src/fixtures/*.pdf export-ignore
+tools/* export-ignore
+tools/release -export-ignore
+tools/release/* export-ignore
+tools/release/files.py -export-ignore
+tools/release/install.py -export-ignore

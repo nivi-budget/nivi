@@ -1,0 +1,25 @@
+name: Something is wrong
+description: A fault in the app or in the guides
+body:
+  - type: markdown
+    attributes:
+      value: "Everybody can read this. Use **made-up** amounts and names: no real statement, no picture of your budget, no link to your sheet. A security problem: use \"Report a vulnerability\" on the Security tab instead."
+  - type: textarea
+    id: what
+    attributes: { label: "What did you do, and what happened?", placeholder: "On Budget I tapped … and then …" }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: "What did you expect?" }
+  - type: input
+    id: version
+    attributes: { label: "Version", description: "Settings, About" }
+  - type: dropdown
+    id: where
+    attributes: { label: "Where", options: ["Phone", "Computer", "Both", "While installing"] }
+  - type: checkboxes
+    id: private
+    attributes:
+      label: "Before you send it"
+      options:
+        - { label: "Nothing in here is from my real budget.", required: true }

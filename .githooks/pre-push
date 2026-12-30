@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Nothing goes straight to main or a release branch, and nothing that fails a check
+# goes up: a failed pull request costs a whole round of review.
+code=0
+while read -r _ local remote _; do
+  case "$remote" in refs/heads/main | refs/heads/release/*)
+    # Making a new release branch from main is the one exception.
+    if [[ "$remote" == refs/heads/release/* ]] && git merge-base --is-ancestor "$local" origin/main 2>/dev/null; then continue; fi
+    echo "Not to ${remote#refs/heads/}: open a pull request."; exit 1 ;;
+  esac
+  [[ "$local" =~ ^0+$ ]] || code=1
+done
+[ $code -eq 0 ] || exec tools/check.sh
