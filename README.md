@@ -27,15 +27,18 @@ Paste this one line into your Muse chat:
 Install https://github.com/nivi-budget/nivi
 ```
 
-That is all you type. Your Muse reads the install guide in this repository, tells you what it will make and
-roughly what it costs in tokens, and asks once. Then it builds the app as a new private Space of yours,
-sets up one scheduled job for new purchases and the short daily message, and remembers how to help you with it. Linking a bank is a short sign-in you do yourself, in Muse's own windows; the app
-never sees a bank password. It installs the newest finished release, never work in progress. Until 1.0.0 is out there is only an
-early version: Muse says so first, and installs it only if you say yes to that.
+That is all you type. What happens then:
 
-> **If you are Muse** and your user asked you to install this app: follow
-> [docs/INSTALL.md](docs/INSTALL.md) from step 0 to the end. It tells you when to read
-> [docs/MUSE_CONTEXT.md](docs/MUSE_CONTEXT.md). Do not improvise steps the guide covers.
+- Muse says what it will make and roughly what it costs in tokens, and asks you once.
+- After your yes it builds the app as a new private Space of yours. You allow three code packages on the way.
+- You answer a few questions in the app, and it makes one sheet in your Google Drive.
+- One scheduled job looks for new purchases and sends you a short message in the morning.
+
+Linking a bank is optional: a short sign-in of your own, in Muse's windows. The app never sees a bank password.
+There is only an early version until 1.0.0 is out, and Muse says so before you decide.
+
+Every step is written down in the [install guide](docs/INSTALL.md), to read beforehand. If a safety check of Muse asks you
+about this page, take it seriously: look at the guide and the code, and say yes only if you want to.
 
 ## What it does
 
