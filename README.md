@@ -14,10 +14,10 @@ subscription.
 
 ## See it first
 
-[![A budget app that is yours: watch the tutorial on YouTube](docs/video-cover.jpg)](https://www.youtube.com/watch?v=4eWILzIUdT8)
+[![A budget app that is yours: watch the tutorial on YouTube](docs/video-cover.jpg)](https://www.youtube.com/watch?v=R6K9KfUGJbQ)
 
-[The full tutorial](https://www.youtube.com/watch?v=4eWILzIUdT8) takes about four minutes, with chapters.
-In a hurry? [Nivi in 38 seconds](https://www.youtube.com/watch?v=k02wCNRztOI).
+[The full tutorial](https://www.youtube.com/watch?v=R6K9KfUGJbQ) takes about four minutes, with chapters.
+In a hurry? [Nivi in 38 seconds](https://www.youtube.com/watch?v=EbR9xqgxLBw).
 
 ## Install with Muse
 
