@@ -1,32 +1,50 @@
-# The page of a version on GitHub, made when its tag arrives. The work, the reviews and the
-# tests happened before that (docs/RELEASES.md, "Two repositories"). It installs nothing anywhere.
+# When `main` names a new version, this puts the tag on the commit it names and makes the page of
+# the version, with the archive and its checksum. The work, the reviews and the tests happened
+# before that (docs/RELEASES.md, "Two repositories"). It installs nothing anywhere.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [releases.json, .github/workflows/release.yml]
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: release
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { fetch-depth: 0 }
-      - name: Archive, checksum, page
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+        with: { ref: main, fetch-depth: 0 }
+      - name: Is there a new version?
+        id: v
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
-          version="${TAG#v}"; name="nivi-$version"
-          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$TAG"
+          read -r version commit < <(python3 -c "import json; r = json.load(open('releases.json'))['releases'][0]; print(r['version'], r['commit'])")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ && "$commit" =~ ^[0-9a-f]{40}$ ]]
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then version=""; fi
+          # The commit is part of main, and the app in it says the same version.
+          [ -z "$version" ] || { git merge-base --is-ancestor "$commit" HEAD; git show "$commit:app/client/src/build.ts" | grep -F "VERSION: string = \"$version\""; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Tag, archive, checksum, page
+        if: steps.v.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          COMMIT: ${{ steps.v.outputs.commit }}
+        run: |
+          set -euo pipefail
+          name="nivi-$VERSION"
+          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$COMMIT"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
-          python3 - "$version" > notes.md <<'PY'
+          python3 - "$VERSION" > notes.md <<'PY'
           import re, sys
           log = open("CHANGELOG.md").read()
           print(re.search(rf"^## {re.escape(sys.argv[1])} .*?\n(.*?)(?=^## |\Z)", log, re.S | re.M)[1].strip())
           PY
-          pre=(); [[ "$version" == *-alpha.* ]] && pre=(--prerelease)
-          gh release create "$TAG" "$name.tar.gz" "$name.tar.gz.sha256" "releases/$version.json" --verify-tag --title "Version $version" --notes-file notes.md "${pre[@]}"
+          pre=(); [[ "$VERSION" == *-alpha.* ]] && pre=(--prerelease)
+          gh release create "v$VERSION" "$name.tar.gz" "$name.tar.gz.sha256" "releases/$VERSION.json" \
+            --target "$COMMIT" --title "Version $VERSION" --notes-file notes.md "${pre[@]}"
