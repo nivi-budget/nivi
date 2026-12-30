@@ -1,0 +1,24 @@
+# After every change of messages.json: can the app read all of it? A red cross here
+# means that a message with the slip shows to nobody. The change stands either way:
+# this warns, it doesn't undo. The rules come from the code on `main`.
+name: messages
+on:
+  push:
+    branches: [notices]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: notices, persist-credentials: false }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: main, path: code, persist-credentials: false }
+      - name: The file is whole (no missing comma or bracket)
+        run: python3 -m json.tool notices/messages.json > /dev/null
+      - name: The app can read every message
+        run: |
+          set -o pipefail
+          python3 code/tools/check_messages.py notices/messages.json | tee -a "$GITHUB_STEP_SUMMARY"
