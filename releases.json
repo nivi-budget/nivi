@@ -13,7 +13,8 @@
         "Every account says whether it comes from your bank or by hand, and its page shows when it was last updated and who gave each balance",
         "The Accounts page can show all accounts, only those from your bank, or only those by hand"
       ],
-      "fixed": []
+      "fixed": [],
+      "commit": "2fecd70e59b92d3d3e5a6bc5f7c31fc7a8aec2d1"
     },
     {
       "version": "1.0.0-alpha.4",
