@@ -715,9 +715,10 @@ describe("the bank feed inside the app", () => {
     later();
     // The banks belong to the person's Muse. A budget that nobody wants a bank in doesn't ask.
     expect(await x.run("syncBank")).toMatchObject({ connected: false, note: "this budget has no bank account" });
-    expect(await x.run("getNewBankAccounts")).toEqual({ accounts: [], trouble: null });
+    expect(await x.run("getNewBankAccounts")).toEqual({ accounts: [], trouble: null, checkedAt: 0 });
     expect(await x.run("syncBank", { asked: true })).toMatchObject({ connected: true, added: 0, newAccounts: 3 });
-    const { accounts } = await x.run("getNewBankAccounts");
+    const { accounts, checkedAt } = await x.run("getNewBankAccounts");
+    expect(Date.now() - checkedAt).toBeLessThan(60_000);
     expect(accounts.map((a: { kind: string }) => a.kind)).toEqual(["bank", "card", "bank"]);
     await expect(x.run("getNewBankAccounts", {}, null)).rejects.toThrow(/private/i);
     expect((await x.run("answerBankAccount", { bankId: "b1", choice: "add", name: "Everyday" })).added).toBe(2);
@@ -784,10 +785,21 @@ describe("the bank feed inside the app", () => {
       buy("p1", { name: "ONLINE PAYMENT CARD", amountCents: 9_000 }),
       buy("p2", { accountId: "b2", name: "PAYMENT THANK YOU", amountCents: -9_000, date: back(2) }),
     );
-    const r = await x.run("answerBankAccount", { bankId: "b2", choice: "link", accountId: card });
+    const other = { country: "US", showInBudget: false, asOf: back(5), owner: "", cents: 1_000 };
+    const wallet = await x.run("createManualAccount", { ...other, name: "Wallet", kind: "bank", acctType: "cash", currency: "USD" });
+    const rupees = await x.run("createManualAccount", { ...other, name: "Rupees", kind: "bank", acctType: "bank", currency: "INR" });
+    const linked = (await x.run("getData")).accounts.find((a: { name: string }) => a.name === "Everyday").accountId;
+    const join = (accountId: string) => x.run("answerBankAccount", { bankId: "b2", choice: "link", accountId });
+    await expect(join(wallet.accountId)).rejects.toThrow(/Cash can't be joined/);
+    await expect(join(rupees.accountId)).rejects.toThrow(/INR.*USD/);
+    await expect(join(linked)).rejects.toThrow(/updates from a bank already/);
+    const r = await join(card);
     expect(r.added).toBe(2);
     expect((await drain(x)).failed).toBe(0);
     await x.run("refreshData");
+    // Read from the sheet again, the account knows when it was added and joined.
+    const now = (await x.run("getData")).accounts.find((a: { accountId: string }) => a.accountId === card);
+    expect([now.ingestionMode, now.addedOn, now.joinedOn]).toEqual(["plaid", back(0), back(0)]);
     const live = (await x.run("getData")).transactions.filter((t: { deletedAt: string; merchant: string }) => !t.deletedAt);
     expect(live.filter((t: { merchant: string }) => t.merchant === "Garden Center").length).toBe(1);
     const pay = live.filter((t: { transferPairId: string }) => t.transferPairId !== "");
@@ -853,9 +865,11 @@ describe("the bank feed inside the app", () => {
   });
   test("the bank doesn't answer: an error that says what to do, and nothing changed", async () => {
     const before = (await x.run("getData")).transactions.length;
+    const { checkedAt } = await x.run("getNewBankAccounts");
     x.sheets.down = true;
     later();
     await expect(x.run("syncBank")).rejects.toThrow();
+    expect((await x.run("getNewBankAccounts")).checkedAt).toBe(checkedAt);
     x.sheets.down = false;
     expect((await x.run("getData")).transactions.length).toBe(before);
     later();

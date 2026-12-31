@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Copies a finished version from the workshop to the public repository.
 
-  publish.py v1.0.0 --to FOLDER [--push]
+  publish.py v1.0.0 --to FOLDER [--push]                a finished version
+  publish.py origin/main --words --to FOLDER [--push]   only the pages in WORDS, between two versions
 
 FOLDER is a clone of the public repository. The workshop is where we work: pull requests, reviews
 and tests. The public repository holds only versions that are out, each as one commit signed
-"Nivi Budget", its tag on that commit, and then the list that names it. Nothing else goes there,
-so its `main` is always the newest version (docs/RELEASES.md, "Two repositories").
+"Nivi Budget", and then the list that names it. A workflow there puts the tag on it and makes its
+page. Besides versions only the pages for people change there: the README and the videos. So its
+`main` is always the newest version (docs/RELEASES.md, "Two repositories").
 
 Without --push it only prepares the clone, to be looked at.
 """
@@ -25,6 +27,7 @@ from cut import VERSION, changelog, order
 
 ROOT = Path(__file__).resolve().parents[2]
 OWN = Path(__file__).parent / "public"  # the only workflows the public repository has
+WORDS = ("README.md", "docs/VIDEOS.md", "docs/video-cover.jpg")  # no part of the app, nothing an install takes
 NAME, MAIL = "Nivi Budget", "nivi-budget@users.noreply.github.com"
 
 
@@ -74,10 +77,10 @@ def publish(workshop: Path, clone: Path, tag: str, never: str = "") -> str:
         sys.exit("Say the tag of a version, such as v1.0.0.")
     if git(clone, "status", "--porcelain"):
         sys.exit("The clone has changes of its own. Start with a fresh one.")
-    if git(clone, "tag", "--list", tag):
-        sys.exit(f"{version} is there already. A version that is out is never changed.")
     listed = clone / "releases.json"
     data = json.loads(listed.read_text()) if listed.exists() else {"releases": []}
+    if version in [x["version"] for x in data["releases"]]:
+        sys.exit(f"{version} is there already. A version that is out is never changed.")
     if data["releases"] and order(version) <= order(data["releases"][0]["version"]):
         sys.exit(f"{version} isn't newer than {data['releases'][0]['version']}.")
     old = {p.name: p.read_bytes() for p in (clone / "releases").glob("*.json")}
@@ -106,12 +109,30 @@ def publish(workshop: Path, clone: Path, tag: str, never: str = "") -> str:
                 shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
         shutil.copytree(new, clone, symlinks=True, dirs_exist_ok=True)
     at = commit(clone, f"Version {version}")
-    git(clone, "tag", tag, at)
     # The list can name the commit only now that it exists. The app and the install script read it from `main`.
     entry["commit"] = at
     write(clone, data)
     commit(clone, f"Version {version} is in the list")
     return at
+
+
+def words(workshop: Path, clone: Path, ref: str, never: str = "") -> bool:
+    """The pages for people, without a version. Says whether anything changed."""
+    if git(clone, "status", "--porcelain") or not (clone / "releases.json").exists():
+        sys.exit("The clone has changes of its own, or no version yet.")
+    with tempfile.TemporaryDirectory() as t:
+        new = Path(t) / "tree"
+        unpack(workshop, ref, new)
+        found = {x for x in named(new, never) if x in WORDS}
+        if found:
+            sys.exit(f"These files name the workshop's owner: {', '.join(sorted(found))}. Nothing was changed.")
+        for x in WORDS:
+            (clone / x).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(new / x, clone / x)
+    if not git(clone, "status", "--porcelain"):
+        return False
+    commit(clone, "The pages for people")
+    return True
 
 
 def write(folder: Path, data: dict) -> None:
@@ -121,17 +142,24 @@ def write(folder: Path, data: dict) -> None:
 
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("tag")
+    a.add_argument("ref", help="the tag of a version; with --words any commit")
     a.add_argument("--to", required=True, metavar="FOLDER")
+    a.add_argument("--words", action="store_true")
     a.add_argument("--push", action="store_true")
     o = a.parse_args()
     clone = Path(o.to).resolve()
     if clone == ROOT or not (clone / ".git").exists():
         a.error("--to is a clone of the public repository")
-    at = publish(ROOT, clone, o.tag, owner(ROOT))
+    if o.words:
+        what = "The pages" if words(ROOT, clone, o.ref, owner(ROOT)) else ""
+    else:
+        what = f"{o.ref}, commit {publish(ROOT, clone, o.ref, owner(ROOT))},"
+    if not what:
+        print("Nothing changed.")
+        return
     if o.push:
-        git(clone, "push", "--atomic", "origin", "HEAD:refs/heads/main", f"refs/tags/{o.tag}")
-    print(f"{o.tag} is commit {at}, {'and out' if o.push else 'prepared and not pushed'}.")
+        git(clone, "push", "origin", "HEAD:refs/heads/main")
+    print(what, "went out." if o.push else "stand ready in the folder, not pushed.")
 
 
 if __name__ == "__main__":

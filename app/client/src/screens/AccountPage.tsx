@@ -2,6 +2,7 @@ import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "@space/server/actions";
 import { ArrowLeft, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
+import { balanceFrom, originOf, originText } from "../accountorigin";
 import { accountGroupOf, balanceAsOfDate, mainCurrencyOf, shareOf, tailOf } from "../adapter";
 import { api } from "../api";
 import { cashFor, isAtmCategory, isCash, WORKED_OUT } from "../cash";
@@ -11,9 +12,10 @@ import { OutlineButton, PrimaryButton } from "../design";
 import { formatMoney, formatMoneyCcy, toCents } from "../money";
 import { useNav } from "../nav";
 import { patchRemoveSnapshot, patchSetEnded } from "../optimistic";
-import { shortDate, whenText } from "../say";
+import { fullDate, momentText, shortDate, whenText } from "../say";
 import { Button, Sheet, useElementWidth } from "../ui";
 import { UpdateValueSheet } from "./AccountForms";
+import { JoinOffer, useBankAccounts } from "./NewBankAccounts";
 import { txnLabel } from "./Transactions";
 
 const FIELDS = actionFields<typeof Actions>();
@@ -41,13 +43,11 @@ export function AccountPage({ id }: { id: string }) {
     [data, id, atm],
   );
   const history = useMemo(
-    () =>
-      data.balanceSnapshots
-        .filter((s) => s.accountId === id && s.source !== WORKED_OUT)
-        .sort((x, y) => y.date.localeCompare(x.date))
-        .slice(0, 12),
+    () => data.balanceSnapshots.filter((s) => s.accountId === id && s.source !== WORKED_OUT).sort((x, y) => y.date.localeCompare(x.date)),
     [data, id],
   );
+  const [allHistory, setAllHistory] = useState(false);
+  const bank = useBankAccounts().data;
   // The balance chart's points (C70): every snapshot, oldest first,
   // with today's balance as the last point when it is newer than the
   // newest snapshot.
@@ -124,6 +124,18 @@ export function AccountPage({ id }: { id: string }) {
     .filter(Boolean)
     .join(" · ");
   const balanceCents = a.currentBalance != null ? toCents(a.currentBalance) : null;
+  const fromBank = originOf(a) === "bank";
+  const silent = fromBank && !!bank?.trouble?.accounts.includes(a.name);
+  const story: [string, string][] = [
+    ["Comes from", fromBank ? "Your bank, through Muse" : originText(a)],
+    [
+      "Bank last answered",
+      !fromBank ? "" : silent ? "No answer now, so not up to date" : bank && bank.checkedAt > 0 ? momentText(bank.checkedAt, today) : "",
+    ],
+    ["Last updated", !fromBank && a.balanceUpdatedAt ? whenText(a.balanceUpdatedAt.slice(0, 10), today) : ""],
+    ["Added", a.addedOn ? fullDate(a.addedOn) : ""],
+    ["Joined to the bank", a.joinedOn ? fullDate(a.joinedOn) : ""],
+  ];
 
   return (
     <>
@@ -150,6 +162,7 @@ export function AccountPage({ id }: { id: string }) {
         )}
       </header>
       <p className="t-body-sm mt-1 truncate text-on-surface-subtle">{subtitle}</p>
+      {!fromBank && !isThing && !cash && <JoinOffer account={a} />}
 
       {/* Balance headline */}
       <article className="card mt-4 flex flex-col gap-1 p-4 min-[900px]:mt-5 min-[900px]:p-5">
@@ -218,14 +231,18 @@ export function AccountPage({ id }: { id: string }) {
               <h2 className="t-title text-on-surface">Balance history</h2>
               {chartPoints.length >= 2 && <AccountBalanceChart points={chartPoints} currency={a.currency || mainCurrencyOf(data)} />}
               <div className="divide-y divide-outline-variant">
-                {history.map((s) => {
+                {(allHistory ? history : history.slice(0, 12)).map((s) => {
                   const cents = toCents(s.balance);
                   const ccy = a.currency || mainCurrencyOf(data);
                   return (
                     <div key={s.date} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
                       <span className="min-w-0">
                         <span className="t-body block text-on-surface">{whenText(s.date, today)}</span>
-                        {s.note && <span className="t-body-sm block truncate text-on-surface-muted">{s.note}</span>}
+                        {(balanceFrom(s.source) || s.note) && (
+                          <span className="t-body-sm block truncate text-on-surface-muted">
+                            {[balanceFrom(s.source), s.note].filter(Boolean).join(" · ")}
+                          </span>
+                        )}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className={`t-body num ${cents === 0 ? "text-on-surface-subtle" : "text-on-surface"}`}>
@@ -255,6 +272,11 @@ export function AccountPage({ id }: { id: string }) {
                   );
                 })}
               </div>
+              {!allHistory && history.length > 12 && (
+                <div>
+                  <OutlineButton onClick={() => setAllHistory(true)}>Show all {history.length}</OutlineButton>
+                </div>
+              )}
             </article>
           )}
         </div>
@@ -266,6 +288,14 @@ export function AccountPage({ id }: { id: string }) {
           <article className="card flex flex-col p-4 min-[900px]:p-5">
             <h2 className="t-title text-on-surface">Details</h2>
             <dl className="flex flex-col divide-y divide-outline-variant">
+              {story
+                .filter(([, v]) => v !== "")
+                .map(([k, v]) => (
+                  <div key={k} className="flex min-h-10 items-center justify-between gap-3 py-1.5">
+                    <dt className="t-body text-on-surface-muted">{k}</dt>
+                    <dd className="t-body text-right text-on-surface">{v}</dd>
+                  </div>
+                ))}
               <div className="flex min-h-10 items-center justify-between gap-3 py-1.5">
                 <dt className="t-body text-on-surface-muted">Where it is</dt>
                 <dd className="t-body text-on-surface">{a.country || "Not set"}</dd>

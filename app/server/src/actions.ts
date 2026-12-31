@@ -17,6 +17,7 @@ import { privileged } from "@space/privileged";
 import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 // The rhythm rules live once, in the client's pure module (C135): the
 // same parse/step functions decide the next due date here.
+import { accountDays } from "../../client/src/accountorigin";
 import { type FeedAccount, learnShops, MIXED, planFeed, statementGuess } from "../../client/src/bankfeed";
 import { SHEET_NAME, VERSION } from "../../client/src/build";
 import {
@@ -255,11 +256,11 @@ const num = (v: string | number | null | undefined): number | null => {
 };
 const money = (v: string): number => num(v) ?? 0;
 
-function todayInTz(tz: string): string {
+function todayInTz(tz: string, at = new Date()): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   } catch {
-    return new Date().toISOString().slice(0, 10);
+    return at.toISOString().slice(0, 10);
   }
 }
 
@@ -4098,6 +4099,7 @@ async function syncBankCore(ctx: Ctx, opts: { force: boolean }): Promise<BankRes
       await appStateSet(ctx, "bank_trouble", JSON.stringify(none));
       throw e;
     });
+    await appStateSet(ctx, "bank_answered", String(Date.now()));
     if (feed.accounts.length === 0) {
       await appStateSet(ctx, "bank_trouble", "");
       return { ...nothing("no bank is connected in Muse"), connected: false };
@@ -5819,7 +5821,7 @@ export const Actions = {
 
   getNewBankAccounts: defineAction({
     description:
-      "The accounts a connected bank reports that nobody has said what to do with yet (their purchases wait until then), and which bank accounts are not being updated because their bank didn't answer.",
+      "The accounts a connected bank reports that nobody has said what to do with yet (their purchases wait until then), when the banks last answered, and which bank accounts are not being updated because their bank didn't answer.",
     request: z.object({}),
     response: z.object({
       accounts: z.array(
@@ -5833,14 +5835,17 @@ export const Actions = {
         }),
       ),
       trouble: z.object({ why: z.string(), since: z.number(), accounts: z.array(z.string()) }).nullable(),
+      /** When the banks last answered, in milliseconds; 0 = not yet. */
+      checkedAt: z.number(),
     }),
     async handler(ctx) {
-      if (DEMO_MODE) return { accounts: [], trouble: null };
+      if (DEMO_MODE) return { accounts: [], trouble: null, checkedAt: 0 };
       requireViewer(ctx);
-      if (!(await bankWanted(ctx))) return { accounts: [], trouble: null };
+      if (!(await bankWanted(ctx))) return { accounts: [], trouble: null, checkedAt: 0 };
       const list = JSON.parse(await bankList(ctx, "bank_unknown")) as FeedAccount[];
       const trouble = await bankTrouble(ctx);
       return {
+        checkedAt: Number(await appStateGet(ctx, "bank_answered")) || 0,
         accounts: list.map((a) => ({
           id: a.id,
           name: a.name,
@@ -6113,7 +6118,6 @@ export const Actions = {
         return { ok: true, added: 0 };
       }
       const actionId = newId("ACT");
-      const payload = { undo: { kind: "none" as const } };
       let ops: SheetOp[];
       let summary: string;
       let accountId: string;
@@ -6121,6 +6125,10 @@ export const Actions = {
         const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.accountId, args.accountId));
         const found = (await indexTab(ctx, dep, "ACCOUNTS", "account_id"))(args.accountId);
         if (!account || !found) throw new Error("That account is no longer in the books.");
+        if (account.ingestionMode === "plaid") throw new Error(`${account.name} updates from a bank already.`);
+        if (isCash({ kind: account.acctKind, acctType: account.acctType })) throw new Error("Cash can't be joined to a bank account.");
+        if (account.currency && bank.currency && account.currency.toUpperCase() !== bank.currency.toUpperCase())
+          throw new Error(`${account.name} is in ${account.currency}, the bank's account in ${bank.currency}. They can't be the same.`);
         accountId = account.accountId;
         const edit = new RowEdit(found, "ACCOUNTS", "ledger");
         edit.set("plaid_account_id", bank.id);
@@ -6201,6 +6209,7 @@ export const Actions = {
         });
         summary = `Added ${name} from the bank`;
       }
+      const payload = { undo: { kind: "none" as const }, accountId };
       await enqueue(ctx, {
         actionId,
         label: summary,
@@ -6763,6 +6772,9 @@ export const Actions = {
           paidAmount: z.number().nullable(),
           paidDate: z.string(),
           note: z.string(),
+          /** When it was added and when it was joined to a bank; "" = not known. */
+          addedOn: z.string().optional(),
+          joinedOn: z.string().optional(),
         }),
       ),
       /** Changes to budget amounts, newest first. */
@@ -7110,6 +7122,14 @@ export const Actions = {
       const nwSnapshots = await db.select().from(schema.netWorthSnapshots).orderBy(asc(schema.netWorthSnapshots.date));
       const balanceSnapshots = await db.select().from(schema.balanceSnapshots).orderBy(asc(schema.balanceSnapshots.date));
       const log = await db.select().from(schema.actionLog).orderBy(desc(schema.actionLog.id)).limit(150);
+      const accountAt = accountDays(
+        await db
+          .select()
+          .from(schema.actionLog)
+          .where(inArray(schema.actionLog.action, ["createManualAccount", "answerBankAccount"])),
+        accounts,
+        (at) => todayInTz(tz, new Date(at)),
+      );
       const imports = await db.select().from(schema.statementImports).orderBy(desc(schema.statementImports.id));
       const tags = await db.select().from(schema.tagDefs);
       const itemRows = await db.select().from(schema.budgetItems);
@@ -7244,6 +7264,7 @@ export const Actions = {
           paidAmount: a.paidAmount,
           paidDate: a.paidDate,
           note: a.notes,
+          ...accountAt.get(a.accountId),
         })),
         history: historyRows.map((h) => ({
           id: h.historyId,
@@ -11878,10 +11899,10 @@ export const Actions = {
             : []),
           ...categoryOps,
         ],
-        logRow: actionLogRow(actionId, ctx, "createManualAccount", summary, "", { undo: { kind: "none" } }),
+        logRow: actionLogRow(actionId, ctx, "createManualAccount", summary, "", { undo: { kind: "none" }, accountId }),
         summary,
         action: "createManualAccount",
-        payload: { undo: { kind: "none" } },
+        payload: { undo: { kind: "none" }, accountId },
       });
       ctx.invalidateQueries();
       return { ...queued, accountId };

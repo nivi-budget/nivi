@@ -6,10 +6,12 @@ The one list of open work. Order can change. IDs point to [SPEC.md](docs/SPEC.md
 ## Moving to nivi-budget (V14)
 
 - [x] The new address in the app, the guides and the forms; the publishing tool; the page with the videos
-- [ ] The owner: Claude's GitHub app gets access to the organization; Muse's connection too if its card says so
-- [ ] The public repository: description, topics, private vulnerability reporting, the branch `notices` with today's messages
-- [ ] Muse builds this `main` as a test copy, then 1.0.0-alpha.4 and `publish.py`
-- [ ] A clean install from the new line, filmed: the GitHub page, the install line, the plan, the end card; both videos again, then VIDEOS.md, README and YouTube's texts
+- [x] The owner: Claude's GitHub app gets access to the organization; Muse's connection too if its card says so
+- [x] The public repository: description, and the branch `notices` with today's messages
+- [ ] The owner, in its settings: topics, private vulnerability reporting, the rulesets for `main` and `notices`
+- [x] Muse builds this `main` as a test copy, then 1.0.0-alpha.4 and `publish.py`
+- [x] Both videos again with the new line, up to Muse's plan; then VIDEOS.md, README and YouTube's texts
+- [ ] A whole clean install of 1.0.0-alpha.4 from the new line: so far only up to Muse's plan
 - [ ] The owner: the live budget to the new version, then decide what happens to the workshop (keep, private) and the old videos
 
 ## The road to 1.0.0
@@ -124,6 +126,8 @@ it are deleted, and what these lists say about alpha.1 to alpha.3 is about those
 - [ ] One lasting side chat for the budget, if Muse has links to them (M7)
 - [ ] Rates for currencies Frankfurter doesn't have (AED, for example). Until then by hand
 - [ ] Changing the main currency: money moved between categories keeps its old number
+- [ ] Take an account back from the bank to by hand: joining has no way back yet (A10)
+- [ ] A changed paycheck scales its 401(k) and other saving lines too: $50 more for Wi-Fi moves a $400 line by $7.69. Asked of the owner: an extra on every, the first or the last paycheck of a month, which doesn't touch those lines (I5)
 - [ ] Which accounts may hold goal money; join a hand-added holding to a bank account (G6)
 - [ ] More countries, a year from April to March, other languages (C109)
 - [ ] An outside connector (MCP) on the same actions, for other assistants

@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { type Origin, originOf, originText } from "../accountorigin";
 import {
   ACCOUNT_GROUPS,
   type AccountGroupKey,
@@ -46,13 +47,13 @@ import { dateLocale } from "../household-style";
 import { labelSpots } from "../layout";
 import { toCents } from "../money";
 import { useNav } from "../nav";
-import { monthLabel, whenText } from "../say";
-import { useElementWidth } from "../ui";
-import { useKept } from "../viewby";
+import { momentText, monthLabel, whenText } from "../say";
+import { Chips, useElementWidth } from "../ui";
+import { oneOf, useKept } from "../viewby";
 import { useWorthMoney, WorthEye } from "../worth";
 import { BulkValuesSheet } from "./AccountForms";
 import { AddAnything, ExampleAccounts } from "./AddAnything";
-import { NewBankAccounts } from "./NewBankAccounts";
+import { NewBankAccounts, useBankAccounts } from "./NewBankAccounts";
 
 // ---------------------------------------------------------------------------
 // Groups (C133 point 2): Cash, Cards, Investments, Retirement,
@@ -180,7 +181,13 @@ export function Accounts() {
   const assetsCents = toCents(nw.assets);
   const liabCents = toCents(nw.liabilities);
 
-  const active = useMemo(() => data.accounts.filter((a) => a.active), [data]);
+  const held = useMemo(() => data.accounts.filter((a) => a.active), [data]);
+  // Which accounts the lists show. Net worth above always counts all of them.
+  const [wanted, setWanted] = useKept<"all" | Origin>("accounts-from", "all", oneOf<"all" | Origin>("all", "bank", "hand"));
+  const both = held.some((a) => originOf(a) === "bank") && held.some((a) => originOf(a) === "hand");
+  const from = both ? wanted : "all";
+  const active = useMemo(() => held.filter((a) => from === "all" || originOf(a) === from), [held, from]);
+  const checkedAt = useBankAccounts().data?.checkedAt ?? 0;
   const priced = useMemo(() => active.filter((a) => a.currentBalance != null), [active]);
   const noBalance = useMemo(() => active.filter((a) => a.currentBalance == null), [active]);
 
@@ -203,13 +210,14 @@ export function Accounts() {
   const breakdown = useMemo(() => {
     const rows = (wantDebt: boolean) =>
       GROUPS.map((g) => {
-        const sum = priced
+        const sum = held
+          .filter((a) => a.currentBalance != null)
           .filter((a) => accountCounted(a) && !(a.endedOn && a.endedOn <= today) && isDebt(a) === wantDebt && groupOf(a) === g.key)
           .reduce((s, a) => s + displayCentsConverted(data, a, wantDebt, month), 0);
         return { key: g.key, title: g.title, sum };
       }).filter((r) => r.sum !== 0);
     return { assets: rows(false), debts: rows(true) };
-  }, [data, priced, month, today]);
+  }, [data, held, month, today]);
 
   const historyByAccount = useMemo(() => {
     const map = new Map<string, number[]>();
@@ -269,6 +277,8 @@ export function Accounts() {
       : "";
     const subtitle = [
       a.institution,
+      // A house or a car is always by hand: nothing to tell apart.
+      isThing ? "" : originText(a),
       // When a flag applies it matters more than the as-of date, and the
       // two together overflow the row next to the trend line.
       asOf && !flagged ? (isThing ? valuedText : `Balance as of ${whenText(asOf, today)}`) : "",
@@ -364,7 +374,7 @@ export function Accounts() {
           totalCents={totalCents}
           assetsCents={assetsCents}
           liabCents={liabCents}
-          noBalanceCount={noBalance.length}
+          noBalanceCount={held.filter((a) => a.currentBalance == null).length}
           unpriced={nw.unpriced}
         />
         {/* Phone only: the design's assets/debts footer inside this card.
@@ -389,6 +399,26 @@ export function Accounts() {
         {/* Left: the account groups, then the no-balance group, the
             paycheck plan and the statement entry. */}
         <div className="flex min-w-0 flex-col gap-3 min-[900px]:col-span-8 min-[900px]:gap-4">
+          {(both || checkedAt > 0) && (
+            <div>
+              {both && (
+                <Chips
+                  legend="Show accounts"
+                  options={[
+                    { id: "all", label: "All" },
+                    { id: "bank", label: "From your bank" },
+                    { id: "hand", label: "By hand" },
+                  ]}
+                  value={from}
+                  onChange={setWanted}
+                />
+              )}
+              <p className="t-body-sm mt-2 text-on-surface-muted">
+                {checkedAt > 0 ? `Your banks last answered ${momentText(checkedAt, today)}. ` : ""}
+                {from !== "all" ? "Net worth still counts every account." : ""}
+              </p>
+            </div>
+          )}
           {groups.map((g) => (
             <section key={g.key} className="card overflow-hidden">
               <header className="flex items-center justify-between border-b border-outline-variant bg-surface-subtle px-4 py-3 min-[900px]:px-5">
@@ -448,6 +478,7 @@ export function Accounts() {
                           <span className="t-label-sm line-clamp-2 break-words text-on-surface-subtle">
                             {[
                               a.institution,
+                              originText(a),
                               "No balance yet",
                               !accountCounted(a) ? "not in net worth" : "",
                               !a.showInBudget ? "not in the budget" : "",

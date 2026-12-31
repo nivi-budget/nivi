@@ -29,13 +29,13 @@ without the chat.
 | | The workshop | [nivi-budget/nivi](https://github.com/nivi-budget/nivi) |
 | --- | --- | --- |
 | What it is for | Work: branches, pull requests, reviews, tests | What people see and install |
-| What is on `main` | All work, no version | The newest version that is out, and nothing newer |
+| What is on `main` | All work, no version | The newest version that is out, and nothing newer but the README and the videos |
 | Who signs | Whoever did the work | "Nivi Budget" |
 | Where copies of the app look for versions and messages | no | yes |
 
 `tools/release/publish.py` copies a version from one to the other, after the tag and the record in the workshop. In a
-fresh clone it puts every file of the tag, as one commit, with the tag on it; the next commit names that commit in
-`releases.json`. The commits differ from the workshop's, so the public list is a list of its own: it starts with the
+fresh clone it puts every file of the tag, as one commit; the next commit names that commit in `releases.json`, and a
+workflow there sees that, puts the tag on it and makes the page with the archive. The commits differ from the workshop's, so the public list is a list of its own: it starts with the
 first version made for it. The script stops when a file names the workshop's owner, when the version is there already,
 and when a newer one is. Everything below is about the workshop unless it says otherwise.
 
@@ -278,7 +278,8 @@ python3 tools/release/publish.py v1.0.0 --to /tmp/public           # prepares it
 python3 tools/release/publish.py v1.0.0 --to /tmp/public --push    # in a fresh clone: out
 ```
 
-Its own small workflow then makes the page of the version, with the archive and its checksum.
+Look at Actions there: a minute later the tag and the page of the version exist. For a new video or better words in the
+README no version is needed: `publish.py origin/main --words --to /tmp/public --push`.
 
 A finished release also moves the branch `stable`. A try-out doesn't, and neither does a fix of an older line.
 **Once, after 1.0.0:** the owner makes `stable` the default branch in GitHub's settings. Pull requests still go

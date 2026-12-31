@@ -108,6 +108,63 @@ def bank(t, me):
         me.saved()
 
 
+@flow("ACC-JOIN", "Accounts", "An account kept by hand goes over to the bank", bank=True)
+def join(t, me):
+    with t.step("Keep a checking account and a card by hand"):
+        t.budget(me, account=False)
+        me.go("Accounts")
+        me.show()
+        form(me, "Add an account by hand", "My checking 1111", "4000")
+        form(me, "Add an account by hand", "Something else", "50")
+        me.sees("By hand")
+    with t.step("The bank's account says which one it looks like"):
+        me.tap("Add", exact=True)
+        me.tap("Look for my bank accounts")
+        me.sees("looks like your My checking 1111", within=10)
+        if me.dialog().count():
+            me.close()
+    with t.step("That one is chosen already, with the reason"):
+        me.tap("Made-up Checking")
+        me.sees("the same last 4 digits")
+        assert me.field("Which of your accounts?").input_value() != ""
+    with t.step("Saying it is new asks for a name instead"):
+        me.g.get_by_role("radio", name="A new account").click()
+        assert me.field("What should Nivi call it?").input_value() == "Made-up Checking"
+        me.g.get_by_role("radio", name="An account I added by hand").click()
+    with t.step("Before joining it shows both balances and what changes"):
+        me.tap("Join them")
+        me.sees("$4,000", "$4,120.55", "no button to turn this back")
+    with t.step("“Not now” changes nothing"):
+        me.dialog().get_by_role("button", name="Not now").click()
+        assert all(a["ingestionMode"] != "plaid" for a in me.data()["accounts"])
+    with t.step("The account's own page offers the same"):
+        mine = next(a["accountId"] for a in me.data()["accounts"] if a["name"] == "My checking 1111")
+        me.jump("account", id=mine)
+        me.sees("Your bank can keep this up to date", "Comes from", "Added")
+        me.tap("Join them")
+        me.dialog().get_by_role("button", name="Yes, join them").click()
+        me.g.wait_for_timeout(2500)
+    with t.step("It now comes from the bank, and its history says who gave which balance"):
+        me.sees("Your bank, through Muse", "Joined to the bank", "Bank last answered", "$4,121")
+        me.sees_not("Your bank can keep this up to date")
+        assert len([a for a in me.data()["accounts"] if a["accountId"] == mine]) == 1
+    with t.step("Show only the accounts by hand, or only the bank's; net worth stays"):
+        me.go("Accounts")
+        me.show()
+        me.sees("From your bank", "Your banks last answered")
+        me.tap("By hand", exact=True)
+        me.sees("Something else")
+        assert "My checking 1111" not in me.g.locator("main").inner_text()
+        me.sees("Net worth still counts every account.")
+        me.tap("From your bank", exact=True)
+        me.sees("My checking 1111")
+        assert "Something else" not in me.g.locator("main").inner_text()
+        me.tap("All", exact=True)
+        me.sees("Something else", "My checking 1111")
+    with t.step("All of it reaches the sheet"):
+        me.saved()
+
+
 @flow("ACC-TROUBLE", "Accounts", "The bank does not answer", bank=True, trouble="a bank wants you to sign in again")
 def trouble(t, me):
     with t.step("Look for bank accounts while the bank has trouble"):

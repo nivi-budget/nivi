@@ -82,6 +82,20 @@ export function whenText(date: string, today: string): string {
   return d.toLocaleDateString(dateLocale(), { month: "long", day: "numeric" });
 }
 
+/** A moment: "today at 8:12 PM". The day is the one on this person's clock. */
+export function momentText(ms: number, today: string): string {
+  const d = new Date(ms);
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${whenText(day, today)} at ${d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" })}`;
+}
+/** A day with its year: "Dec 14, 2026". For the day something was added. */
+export const fullDate = (date: string): string =>
+  new Date(`${date}T12:00:00`).toLocaleDateString(dateLocale(), {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
 /** A date as a person would say it in a list: "Dec 14". Never the
  *  ISO form (2026-12-14) — that is storage, not speech (C71). */
 export function shortDate(date: string): string {

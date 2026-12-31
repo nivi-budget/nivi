@@ -11,7 +11,7 @@ from unittest import mock
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
-from publish import git, named, owner, publish  # noqa: E402
+from publish import WORDS, git, named, owner, publish, words  # noqa: E402
 
 WHO = ("-c", "user.name=Some Person", "-c", "user.email=person@example.org", "-c", "commit.gpgsign=false")
 
@@ -50,7 +50,9 @@ class Publish(unittest.TestCase):
     def test_a_version_arrives_whole_and_signed_by_nobody(self):
         at = publish(self.shop, self.clone, self.version("1.0.0"), "someperson")
         self.assertEqual([(r["version"], r["commit"]) for r in self.list()], [("1.0.0", at)])
-        self.assertEqual(git(self.clone, "rev-parse", "v1.0.0"), at)
+        self.assertEqual(git(self.clone, "rev-parse", "HEAD~1"), at)
+        # The bot there may only tag a commit whose workflows are the ones of main.
+        self.assertEqual(git(self.clone, "diff", "--name-only", at, "HEAD").split("\n"), ["releases.json"])
         self.assertEqual(set(git(self.clone, "log", "--all", "--format=%an|%cn").split("\n")), {"Nivi Budget|Nivi Budget"})
         there = set(git(self.clone, "ls-files").split("\n"))
         self.assertLessEqual({"app/a.ts", "TODO.md", "releases/1.0.0.json", ".github/workflows/release.yml"}, there)
@@ -65,6 +67,22 @@ class Publish(unittest.TestCase):
         self.assertFalse((self.clone / "gone").exists())
         self.assertEqual({p.name for p in (self.clone / "releases").iterdir()}, {"1.0.0.json", "1.0.1.json"})
         self.assertIn("## 1.0.0", (self.clone / "CHANGELOG.md").read_text())
+
+    def test_between_versions_only_the_pages_for_people_change(self):
+        pages = {x: "old" for x in WORDS}
+        publish(self.shop, self.clone, self.version("1.0.0", **pages), "someperson")
+        for x in WORDS:
+            (self.shop / x).write_text("new")
+        (self.shop / "app/a.ts").write_text("work in progress")
+        git(self.shop, *WHO, "commit", "-q", "-am", "later")
+        self.assertTrue(words(self.shop, self.clone, "HEAD", "someperson"))
+        self.assertEqual({(self.clone / x).read_text() for x in WORDS}, {"new"})
+        self.assertEqual((self.clone / "app/a.ts").read_text(), "1.0.0")
+        self.assertFalse(words(self.shop, self.clone, "HEAD", "someperson"))
+        (self.shop / "README.md").write_text("by SomePerson")
+        git(self.shop, *WHO, "commit", "-q", "-am", "a name")
+        with self.assertRaises(SystemExit):
+            words(self.shop, self.clone, "HEAD", "someperson")
 
     def test_what_is_out_never_changes_and_nothing_older_comes_after(self):
         publish(self.shop, self.clone, self.version("1.0.1"), "someperson")
@@ -100,7 +118,7 @@ class Publish(unittest.TestCase):
 
     def test_a_download_of_the_tag_carries_its_commit(self):
         at = publish(self.shop, self.clone, self.version("1.0.0", **{"app/b.ts": "$Format:%h$", ".gitattributes": "app/b.ts export-subst\n"}), "someperson")
-        git(self.clone, "archive", "-o", str(self.dir / "d.tar"), "v1.0.0")
+        git(self.clone, "archive", "-o", str(self.dir / "d.tar"), at)
         with tarfile.open(self.dir / "d.tar") as t:
             self.assertTrue(at.startswith(t.extractfile("app/b.ts").read().decode()))
 

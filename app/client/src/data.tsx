@@ -221,7 +221,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .syncBank({})
         .then((r) => {
           if (r.added + r.updated + r.filed > 0) void qc.invalidateQueries({ queryKey: ["data"] });
-          if (r.newAccounts > 0 || r.trouble !== "") void qc.invalidateQueries({ queryKey: ["bank-accounts"] });
+          // Also when nothing is new: the page says when the banks were asked.
+          if (r.connected) void qc.invalidateQueries({ queryKey: ["bank-accounts"] });
         })
         .catch(() => void qc.invalidateQueries({ queryKey: ["bank-accounts"] }));
     };

@@ -6,6 +6,9 @@ items in the shared planning document.
 
 | Date | Decision or request | Where |
 | --- | --- | --- |
+| 2026-12-30 | The owner: "Is it here already?" for a new bank account was not to be understood. It should say which accounts are by hand and which come from the bank, when each was last updated, suggest the match, ask before one goes over to the bank, and let the list be filtered. A wrong suggestion is worse than none, so two equal fits give none, and nothing is joined without a yes | A10, A11 |
+| 2026-12-30 | The day an account was added is read from the list of changes, not from a new column: the sheet's format stays as it is. For an account that came with an import it isn't known, and then the line is left out | A11 |
+| 2026-12-29 | The first install from the new address stopped: Muse's safety check marks a page that gives Muse orders, and the README did ("If you are Muse, follow..."). The owner: write it for people. The README now says what happens and leaves the steps to the install guide. We never talk anybody past such a check | V14 |
 | 2026-12-29 | The owner: Nivi moves to an organization of its own, `nivi-budget`, and people who install it don't see his personal account. A transfer would take along every pull request and 78 commits with his name, so the public repository starts with a history of its own and gets finished versions only; the work stays where it is. Copies of the app, the messages and the install line use the new address from the next version on. The older copies are the owner's own | V14 |
 | 2026-12-29 | The app links to a page of the repository with the videos, not to YouTube: a new recording then needs no release, and an old version shows the new film | U62 |
 | 2026-12-29 | The owner: his videos are linked where a new person needs them. Links, not a player inside the app: a player would let YouTube see who opens which page | U62 |

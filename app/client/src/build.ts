@@ -2,7 +2,7 @@
 // branch `tools/release/cut.py` writes the version. GitHub puts
 // the commit in when it packs a release (see .gitattributes), and
 // `tools/release/install.py` does it for a copy fetched file by file.
-export const VERSION: string = "1.0.0-alpha.4";
+export const VERSION: string = "1.0.0-alpha.5";
 const COMMIT = "$Format:%h$";
 
 /** The commit this copy was built from, or "" for one that wasn't stamped. */
