@@ -4,6 +4,8 @@
 
 - [The full tutorial](https://www.youtube.com/watch?v=R6K9KfUGJbQ), about four minutes
 - [Nivi in 38 seconds](https://www.youtube.com/watch?v=EbR9xqgxLBw)
+- [Borrow from a friend, buy a car, pay it back](https://www.youtube.com/watch?v=mlVwv_t0XDI), 1:40: a goal, a loan and a purchase together
+- [What did you earn, spend and keep this year?](https://www.youtube.com/watch?v=e2RxHLz5Rh0), 1:05: the year report
 
 The household, the bank and the amounts in them are made up.
 
